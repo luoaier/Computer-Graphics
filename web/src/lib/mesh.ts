@@ -7,6 +7,8 @@ export interface MeshData {
   uvs: Float32Array;
   indices: Uint32Array;
   subMeshes: SubMesh[];
+  /** OBJ 內 mtllib 指定的檔名 */
+  mtllib?: string;
 }
 
 /**
@@ -19,6 +21,7 @@ export function parseObj(text: string, normalized = true): MeshData {
   const pos: number[] = [], nrm: number[] = [], uv: number[] = [], idx: number[] = [];
   const seen = new Map<string, number>();
   const subMeshes: SubMesh[] = [];
+  let mtllib: string | undefined;
 
   const emit = (token: string) => {
     const hit = seen.get(token);
@@ -40,6 +43,7 @@ export function parseObj(text: string, normalized = true): MeshData {
       case 'v': v.push(+s[1], +s[2], +s[3]); break;
       case 'vt': vt.push(+s[1], +s[2]); break;
       case 'vn': vn.push(+s[1], +s[2], +s[3]); break;
+      case 'mtllib': mtllib = s.slice(1).join(' '); break;
       case 'usemtl': subMeshes.push({ material: s[1], start: idx.length, count: 0 }); break;
       case 'f': {
         if (!subMeshes.length) subMeshes.push({ material: '', start: 0, count: 0 });
@@ -54,7 +58,7 @@ export function parseObj(text: string, normalized = true): MeshData {
   if (normalized) normalizePositions(positions);
   return {
     positions, normals: new Float32Array(nrm), uvs: new Float32Array(uv),
-    indices: new Uint32Array(idx), subMeshes: subMeshes.filter((m) => m.count > 0),
+    indices: new Uint32Array(idx), subMeshes: subMeshes.filter((m) => m.count > 0), mtllib,
   };
 }
 
@@ -90,6 +94,24 @@ export function smoothNormals(m: MeshData): Float32Array {
   }
   const out = new Float32Array(m.positions.length);
   for (let i = 0; i < out.length / 3; i++) out.set(normalize(sum.get(key(i)) ?? [0, 0, 1]), i * 3);
+  return out;
+}
+
+export interface Material { name: string; Ka: Vec3; Kd: Vec3; Ks: Vec3; Ns: number; mapKd?: string }
+
+/** 移植自 HW3 的 MTL 解析：沒寫的項目維持 PhongMaterial 的預設值 0 */
+export function parseMaterials(text: string): Record<string, Material> {
+  const out: Record<string, Material> = {};
+  let cur: Material | null = null;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim(), s = line.split(/\s+/);
+    if (s[0] === 'newmtl') cur = out[s[1]] = { name: s[1], Ka: [0, 0, 0], Kd: [0, 0, 0], Ks: [0, 0, 0], Ns: 0 };
+    else if (!cur) continue;
+    else if (s[0] === 'Ka' || s[0] === 'Kd' || s[0] === 'Ks') cur[s[0]] = [+s[1], +s[2], +s[3]];
+    else if (s[0] === 'Ns') cur.Ns = +s[1];
+    // 作業只讀第一個字；這裡另外容許 -s、-o 等選項與含空白的檔名
+    else if (s[0] === 'map_Kd' || s[0] === 'mapKd') cur.mapKd = line.slice(s[0].length).replace(/\s-\w+(\s+(-?[\d.]+|on|off))+(?=\s)/g, '').trim();
+  }
   return out;
 }
 

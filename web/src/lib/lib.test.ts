@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import * as M from './mat4.ts';
-import { bounds, createSphere, parseMtlKd, parseObj, smoothNormals } from './mesh.ts';
+import { bounds, createSphere, parseMtlKd, parseObj, smoothNormals, parseMaterials } from './mesh.ts';
 
 const near = (a: ArrayLike<number>, b: ArrayLike<number>, eps = 1e-5) => {
   assert.equal(a.length, b.length);
@@ -60,4 +60,10 @@ test('球面網格的三角形數與半徑', () => {
   const s = createSphere(36, 18, 50);
   assert.equal(s.indices.length / 3, 36 * 18 * 2);
   assert.ok(Math.abs(Math.hypot(s.positions[300], s.positions[301], s.positions[302]) - 50) < 1e-3);
+});
+
+test('parseMaterials 讀取 HW3 用到的欄位，未寫的為 0', () => {
+  const m = parseMaterials('newmtl a\nKa 1 1 1\nKd .5 .25 0\nNs 18\nmap_Kd -s 2 2 1 textures/my tex.png\n\nnewmtl b\nKs 0.2 0.2 0.2\r\n');
+  assert.deepEqual(m.a, { name: 'a', Ka: [1, 1, 1], Kd: [0.5, 0.25, 0], Ks: [0, 0, 0], Ns: 18, mapKd: 'textures/my tex.png' });
+  assert.deepEqual(m.b, { name: 'b', Ka: [0, 0, 0], Kd: [0, 0, 0], Ks: [0.2, 0.2, 0.2], Ns: 0 });
 });

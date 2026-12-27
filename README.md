@@ -21,7 +21,7 @@ _畫面中的《原神》與《崩壞》角色版權屬於 miHoYo，僅用於課
 
 ## 互動網站
 
-**[開啟網站](https://luoaier.github.io/Computer-Graphics/)**。[`web/`](web) 把作業內容改寫成可以在瀏覽器操作的 WebGL 展示，目前有三維變換、透視投影、光照與紋理映射四項。
+**[開啟網站](https://luoaier.github.io/Computer-Graphics/)**。[`web/`](web) 把 HW1 到 HW4 改寫成 WebGL，可以直接在瀏覽器操作，另有三維變換、透視投影、光照與紋理映射的演算法展示。
 
 ## 建置方式
 

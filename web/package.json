@@ -4,9 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "assets": "node scripts/homework-assets.mjs",
+    "predev": "npm run assets",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "node --test src/lib/*.test.ts",
+    "prebuild": "npm run assets",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

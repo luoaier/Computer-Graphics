@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createSphere } from '../lib/mesh';
 import { toGeometry, usePanorama } from './shared';
 
-/** HW3 的 Skybox：半徑 50、36×18 的球面貼上全景圖，並緩慢自轉 */
+/** HW3 的 Skybox：半徑 50、36×18 的球面貼上全景圖。緩慢自轉是網站加的，作業裡的背景是固定的 */
 export function Skybox({ file }: { file: string }) {
   const map = usePanorama(file);
   const mesh = useMemo(() => {

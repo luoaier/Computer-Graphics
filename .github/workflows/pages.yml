@@ -3,7 +3,7 @@ name: Deploy interactive lab
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'HW*/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:

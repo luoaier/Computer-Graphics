@@ -3,9 +3,9 @@ import { history, useLab } from '../lab/store';
 import type { LabModule } from '../lab/types';
 import { Code } from './Code';
 
-const ms = (n: number | null | undefined) => (n == null ? '—' : n < 0.01 ? '<0.01' : n.toFixed(2));
+export const ms = (n: number | null | undefined) => (n == null ? '—' : n < 0.01 ? '<0.01' : n.toFixed(2));
 
-function FrameGraph() {
+export function FrameGraph() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let id = 0;
@@ -121,7 +121,7 @@ export function Dock({ module }: { module: LabModule }) {
           ))}
         </div>
         <div id="dock-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          {tab === 'compare' ? <Compare module={module} /> : <Code module={module} />}
+          {tab === 'compare' ? <Compare module={module} /> : <Code files={module.code} />}
         </div>
       </section>
     </div>

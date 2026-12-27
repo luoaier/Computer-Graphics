@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { HOMEWORK } from '../hw/info';
 import { CATALOG } from '../modules/catalog';
 import { Overview } from './Overview';
 
 const Lab = lazy(() => import('./Lab'));
+const Homework = lazy(() => import('./Homework'));
 const read = () => location.hash.replace(/^#\/?/, '');
 
 export function App() {
@@ -13,18 +15,31 @@ export function App() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   const item = CATALOG.find((c) => c.id === route && c.ready);
+  const hw = HOMEWORK.find((h) => h.id === route);
   useEffect(() => {
-    document.title = item ? `${item.title} · CG Interactive Lab` : 'Computer Graphics Interactive Lab';
-  }, [item]);
+    document.title = hw ? `${hw.no} ${hw.title} · CG Interactive Lab` : item ? `${item.title} · CG Interactive Lab` : 'Computer Graphics Interactive Lab';
+  }, [item, hw]);
 
   return (
-    <div className={item ? 'shell shell-lab' : 'shell'}>
+    <div className={item || hw ? 'shell shell-lab' : 'shell'}>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>跳到主要內容</a>
-      <nav className="side" aria-label="演算法選單">
-        <a className="brand" href="#/" aria-current={item ? undefined : 'page'}>
+      <nav className="side" aria-label="主選單">
+        <a className="brand" href="#/" aria-current={item || hw ? undefined : 'page'}>
           <strong>CG Interactive Lab</strong>
           <span>電腦圖學互動實驗室</span>
         </a>
+        <h2>作業</h2>
+        <ol className="hw-list">
+          {HOMEWORK.map((h) => (
+            <li key={h.id}>
+              <a href={`#/${h.id}`} aria-current={hw?.id === h.id ? 'page' : undefined}>
+                <span className="no">{h.no}</span>
+                <span className="name">{h.title}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <h2>演算法</h2>
         <ol>
           {CATALOG.map((c, i) => (
             <li key={c.id}>
@@ -44,9 +59,11 @@ export function App() {
             </li>
           ))}
         </ol>
-        <p className="side-note">標示 HW 的項目以課程作業的程式為基礎。未完成的六項在作業中沒有實作，之後會另外新增。</p>
+        <p className="side-note">演算法標示的 HW 是內容的來源作業。未完成的六項在作業中沒有實作，之後會另外新增。</p>
       </nav>
-      {item
+      {hw
+        ? <Suspense fallback={<main id="main" className="loading">載入中</main>}><Homework id={hw.id} /></Suspense>
+        : item
         ? <Suspense fallback={<main id="main" className="loading">載入中</main>}><Lab id={item.id} /></Suspense>
         : <Overview />}
     </div>
