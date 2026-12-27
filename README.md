@@ -19,6 +19,10 @@ _畫面中的《原神》與《崩壞》角色版權屬於 miHoYo，僅用於課
 | --- | --- | --- |
 | ![HW1](images/hw1-wireframe.png) | ![HW2](images/hw2-material.png) | ![HW3](images/hw3-lights.png) |
 
+## 互動網站
+
+[`web/`](web) 把作業內容改寫成可以在瀏覽器操作的 WebGL 展示，目前有三維變換、透視投影、光照與紋理映射四項。
+
 ## 建置方式
 
 環境為 Windows x64、Visual Studio 2022（v143 工具組）。
