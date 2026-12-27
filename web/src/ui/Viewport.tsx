@@ -4,6 +4,7 @@ import { Stage } from '../lab/Stage';
 import { clock, steps, useLab } from '../lab/store';
 import type { LabModule } from '../lab/types';
 import { loadUserModel } from '../lab/userModel';
+import { DetailToggle } from './DetailToggle';
 import { Icon } from './Icon';
 
 function VariantSelect({ module, slot }: { module: LabModule; slot: 'a' | 'b' }) {
@@ -36,7 +37,7 @@ function ModelPicker() {
 }
 
 function Timeline({ module }: { module: LabModule }) {
-  const { playing, step, finished, speed, set } = useLab();
+  const { playing, step, finished, speed, detail, set } = useLab();
   const range = useRef<HTMLInputElement>(null);
   useEffect(() => {
     let id = 0;
@@ -70,15 +71,15 @@ function Timeline({ module }: { module: LabModule }) {
         <input ref={range} type="range" min={0} max={n} step={0.01} defaultValue={n} aria-label="步驟進度"
           onInput={(e) => steps.seek(Number(e.currentTarget.value))} />
       </div>
-      <select aria-label="播放速度" value={speed} onChange={(e) => set({ speed: Number(e.target.value) })}>
+      {detail && <select aria-label="播放速度" value={speed} onChange={(e) => set({ speed: Number(e.target.value) })}>
         {[0.25, 0.5, 1, 2].map((v) => <option key={v} value={v}>{v}×</option>)}
-      </select>
+      </select>}
     </div>
   );
 }
 
 export function Viewport({ module }: { module: LabModule }) {
-  const { split, a, b, benching, userError, userInfo, userLoading, resetView, set } = useLab();
+  const { split, a, b, benching, userError, userInfo, userLoading, resetView, detail, set } = useLab();
   const captions = useRef<(HTMLElement | null)[]>([]);
   const [drop, setDrop] = useState(false);
   const name = (id: string) => module.variants.find((v) => v.id === id)?.name ?? '';
@@ -87,12 +88,12 @@ export function Viewport({ module }: { module: LabModule }) {
   return (
     <section className="viewport" aria-label="3D 視窗">
       <div className="bar">
-        {module.model && <ModelPicker />}
+        {detail ? module.model && <ModelPicker /> : <strong className="win-title">{module.zh}</strong>}
         <span className="grow" />
-        <div className="seg" role="group" aria-label="檢視方式">
+        {detail && <div className="seg" role="group" aria-label="檢視方式">
           <button aria-pressed={!split} disabled={benching} onClick={() => set({ split: false })}>單一</button>
           <button aria-pressed={split} disabled={benching} onClick={() => set({ split: true })}>並排比較</button>
-        </div>
+        </div>}
         <VariantSelect module={module} slot="a" />
         {split && (
           <>
@@ -101,6 +102,7 @@ export function Viewport({ module }: { module: LabModule }) {
           </>
         )}
         <button className="btn" onClick={() => set({ resetView: resetView + 1 })}>重設視角</button>
+        <DetailToggle />
       </div>
       <div className={drop ? 'canvas drop' : 'canvas'}
         onDragOver={(e) => { if (module.model) { e.preventDefault(); setDrop(true); } }}
@@ -114,7 +116,7 @@ export function Viewport({ module }: { module: LabModule }) {
           </div>
         ))}
         {split && <div className="divider" />}
-        <p className="hint">{module.hint}</p>
+        <p className="hint">{detail ? module.hint : module.hint.split('；')[0]}</p>
         {module.model && (message || userLoading) && (
           <div className={userError ? 'toast error' : 'toast'} role="status">
             <span>{userLoading ? '正在讀取模型，大型 OBJ 需要幾秒鐘' : message}</span>

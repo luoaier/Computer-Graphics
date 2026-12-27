@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { HOMEWORK } from '../hw/info';
+import { useLab } from '../lab/store';
 import { CATALOG } from '../modules/catalog';
 import { Overview } from './Overview';
 
@@ -16,12 +17,13 @@ export function App() {
   }, []);
   const item = CATALOG.find((c) => c.id === route && c.ready);
   const hw = HOMEWORK.find((h) => h.id === route);
+  const detail = useLab((s) => s.detail);
   useEffect(() => {
     document.title = hw ? `${hw.no} ${hw.title} · CG Interactive Lab` : item ? `${item.title} · CG Interactive Lab` : 'Computer Graphics Interactive Lab';
   }, [item, hw]);
 
   return (
-    <div className={item || hw ? 'shell shell-lab' : 'shell'}>
+    <div className={(item || hw) && detail ? 'shell shell-lab' : 'shell'}>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>跳到主要內容</a>
       <nav className="side" aria-label="主選單">
         <a className="brand" href="#/" aria-current={item || hw ? undefined : 'page'}>
@@ -41,25 +43,12 @@ export function App() {
         </ol>
         <h2>演算法</h2>
         <ol>
-          {CATALOG.map((c, i) => (
+          {CATALOG.filter((c) => c.ready).map((c) => (
             <li key={c.id}>
-              {c.ready ? (
-                <a href={`#/${c.id}`} aria-current={item?.id === c.id ? 'page' : undefined}>
-                  <span className="no">{i + 1}</span>
-                  <span className="name">{c.title}<small>{c.zh}</small></span>
-                  <span className="hw">{c.origins.join(' ')}</span>
-                </a>
-              ) : (
-                <span className="todo">
-                  <span className="no">{i + 1}</span>
-                  <span className="name">{c.title}<small>{c.zh}</small></span>
-                  <span className="hw">未完成</span>
-                </span>
-              )}
+              <a href={`#/${c.id}`} aria-current={item?.id === c.id ? 'page' : undefined}><span className="name">{c.zh}<small>{c.title}</small></span></a>
             </li>
           ))}
         </ol>
-        <p className="side-note">演算法標示的 HW 是內容的來源作業。未完成的六項在作業中沒有實作，之後會另外新增。</p>
       </nav>
       {hw
         ? <Suspense fallback={<main id="main" className="loading">載入中</main>}><Homework id={hw.id} /></Suspense>

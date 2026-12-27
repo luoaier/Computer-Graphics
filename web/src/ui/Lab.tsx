@@ -1,3 +1,4 @@
+import { Leva } from 'leva';
 import { useEffect, useLayoutEffect } from 'react';
 import { steps, useLab } from '../lab/store';
 import { MODULES } from '../modules';
@@ -7,6 +8,7 @@ import { Viewport } from './Viewport';
 
 export default function Lab({ id }: { id: string }) {
   const module = MODULES.find((m) => m.id === id)!;
+  const detail = useLab((s) => s.detail);
   useLayoutEffect(() => {
     const s = useLab.getState();
     s.set({
@@ -30,9 +32,10 @@ export default function Lab({ id }: { id: string }) {
     <>
       <main id="main" className="work" tabIndex={-1}>
         <Viewport module={module} />
-        <Dock key={module.id} module={module} />
+        {detail && <Dock key={module.id} module={module} />}
       </main>
-      <Inspector module={module} />
+      {/* 沒有掛載 Leva 時，它會自己跳出一個浮動面板 */}
+      {detail ? <Inspector module={module} /> : <Leva hidden />}
     </>
   );
 }

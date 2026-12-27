@@ -28,14 +28,25 @@ interface LabState {
   userLoading: boolean;
   userError: string;
   userInfo: string;
+  /** 顯示參數、公式、比較與程式碼；預設只留畫面和主要操作 */
+  detail: boolean;
   set: (p: Partial<LabState>) => void;
 }
+
+const DETAIL = 'cg-lab-detail';
+const readDetail = () => { try { return localStorage.getItem(DETAIL) === '1'; } catch { return false; } };
+export const toggleDetail = () => {
+  const detail = !useLab.getState().detail;
+  useLab.getState().set(detail ? { detail } : { detail, split: false });
+  try { localStorage.setItem(DETAIL, detail ? '1' : '0'); } catch { /* 無痕模式可能不能寫入，這次有效即可 */ }
+};
 
 export const useLab = create<LabState>()((set) => ({
   a: '', b: '', split: false, playing: false, speed: 1, step: 0, finished: true,
   fps: 0, gpuSupported: null, renderer: '', stats: [], measured: {}, benching: false,
   readouts: [], resetView: 0,
   model: 'teapot', userModel: null, userName: '', userLoading: false, userError: '', userInfo: '',
+  detail: readDetail(),
   set,
 }));
 

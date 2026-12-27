@@ -11,6 +11,7 @@ export interface GpuMesh {
   /** 每個三角形的三條邊，第一次用線模式時才建立 */
   edge: WebGLBuffer | null;
   indices: Uint32Array;
+  positions: Float32Array;
   subs: { start: number; count: number; name: string; Ka: Vec3; Kd: Vec3; Ks: Vec3; Ns: number; tex: WebGLTexture | null; found: boolean }[];
   vertices: number;
   triangles: number;
@@ -102,7 +103,7 @@ export class Renderer {
         Ka: m?.Ka ?? gray, Kd: m?.Kd ?? gray, Ks: m?.Ks ?? [0, 0, 0] as Vec3, Ns: m?.Ns ?? 0, tex: img ? shared.get(img)! : null,
       };
     });
-    return { name, vao, tri, edge: null, indices: data.indices, subs, vertices: data.positions.length / 3, triangles: data.indices.length / 3, buffers };
+    return { name, vao, tri, edge: null, indices: data.indices, positions: data.positions, subs, vertices: data.positions.length / 3, triangles: data.indices.length / 3, buffers };
   }
 
   bind(m: GpuMesh) {

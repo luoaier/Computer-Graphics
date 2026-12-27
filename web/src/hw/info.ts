@@ -11,6 +11,8 @@ export interface HwInfo {
   tech: string;
   summary: string;
   keys: { keys: Key[]; text: string }[];
+  /** 畫面上的一行操作提示 */
+  hint: string;
   mouse: string[];
   diffs: string[];
   files: string[];
@@ -32,7 +34,7 @@ const HW3_KEYS = [
   MODES, ESC,
 ];
 const HW3_FILES = ['CG_HW3.cpp', 'phong_shading_demo.fs', 'phong_shading_demo.vs', 'trianglemesh.cpp', 'light.h', 'material.cpp', 'material.h', 'imagetexture.cpp', 'skybox.cpp', 'skybox.fs', 'skybox.vs', 'shaderprog.cpp', 'camera.cpp'];
-const HW3_MOUSE = ['右鍵：選單', '左鍵拖曳：旋轉選取的物件', '滾輪：縮放選取的物件'];
+const HW3_MOUSE = ['右鍵：選單', '左鍵：點選物件，拖曳旋轉（可切換成移動）', '左鍵拖曳圓點：移動光源', '滾輪：縮放選取的物件'];
 const GLSL = '繪製時執行的是作業的 GLSL 檔，只改了版本宣告與精度，算式沒有動。';
 const POLY = 'WebGL 沒有 glPolygonMode，點與線模式改用同一份索引畫 GL_POINTS 與 GL_LINES。';
 
@@ -45,9 +47,10 @@ export const HOMEWORK: HwInfo[] = [
       { keys: chars('d'), text: '釋放目前的模型' },
       MODES, ESC,
     ],
-    mouse: ['上方工具列：選模型、載入、釋放、切換點線面'],
-    diffs: ['工具列用 HTML 重做，功能與 ImGui 版相同。', '這份作業還沒有光照，也沒有開深度測試，所以面模式是一片白色，和原程式一樣。', POLY],
+    mouse: ['上方工具列：選模型、載入、釋放、切換點線面', '左鍵拖曳：旋轉', '滾輪：縮放'],
+    diffs: ['原程式的模型不能轉，拖曳與滾輪是網站新增的，仍在 CPU 重算每個頂點。', '工具列用 HTML 重做，功能與 ImGui 版相同。', '這份作業還沒有光照，也沒有開深度測試，所以面模式是一片白色，和原程式一樣。', POLY],
     files: ['CG_HW1.cpp', 'TriangleMesh.cpp', 'TriangleMesh.h'],
+    hint: '拖曳旋轉，滾輪縮放',
     links: [['projection', '透視投影'], ['transform', '三維變換的 CPU 版本']],
   },
   {
@@ -57,14 +60,16 @@ export const HOMEWORK: HwInfo[] = [
     mouse: ['右鍵：選單，切換七個模型', '左鍵拖曳：旋轉', '滾輪：縮放'],
     diffs: [GLSL, POLY],
     files: ['CG_HW2.cpp', 'vis_material.fs', 'vis_material.vs', 'trianglemesh.cpp', 'material.h', 'shaderprog.cpp', 'camera.cpp'],
+    hint: '拖曳旋轉，滾輪縮放',
     links: [['transform', '三維變換'], ['projection', '透視投影']],
   },
   {
     id: 'hw3', no: 'HW3', window: 'Lighting and Texturing', title: '光照、貼圖與 Skybox', tech: 'Phong 與 Blinn-Phong、OpenCV、mipmap',
     summary: '在 fragment shader 逐像素計算平行光、點光源與聚光燈，貼圖取代材質的 Kd，背景是貼上全景圖的球面。可以同時載入多個模型並分別操作。',
     keys: HW3_KEYS, mouse: HW3_MOUSE,
-    diffs: [GLSL, '貼圖由瀏覽器解碼，取代 OpenCV。', POLY],
+    diffs: ['用滑鼠點選模型、拖曳光源與切換成移動是網站新增的，原程式用鍵盤操作。', GLSL, '貼圖由瀏覽器解碼，取代 OpenCV。', POLY],
     files: HW3_FILES,
+    hint: '拖曳旋轉，滾輪縮放，也可以拖曳圓點移動光源',
     links: [['phong', '光照與著色'], ['texture', '紋理映射']],
   },
   {
@@ -73,10 +78,11 @@ export const HOMEWORK: HwInfo[] = [
     keys: HW3_KEYS, mouse: HW3_MOUSE,
     diffs: [
       '原本的 11 個模型版權屬於 miHoYo，網站沒有收錄，先用課程提供的模型代替。按「載入資料夾」選自己電腦上的 TestModels_HW3，就會照原程式的順序載入。',
-      '「排開」按鈕是網站新增的。原程式的模型都從原點開始，要用鍵盤逐一移動。',
+      '自動排列、用滑鼠點選與移動模型、拖曳光源是網站新增的。原程式的模型都從原點開始，要用鍵盤逐一移動。',
       GLSL, '貼圖由瀏覽器解碼，取代 OpenCV。', POLY,
     ],
     files: HW3_FILES,
+    hint: '點選模型後拖曳旋轉，滾輪縮放',
     links: [['phong', '光照與著色']],
   },
 ];

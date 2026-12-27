@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { HW1_MODELS, Hw1, Hw2, Hw3, LIGHT_MODES, createApp, type HwApp, type MenuItem } from '../hw/apps';
+import { HW1_MODELS, Hw1, Hw2, Hw3, LIGHT_MODES, SKY_NAMES, createApp, type HwApp, type MenuItem } from '../hw/apps';
 import { Renderer, type Mode } from '../hw/gl';
 import { HOMEWORK, type HwInfo } from '../hw/info';
 import { assetUrl, droppedFiles, pickedFiles } from '../hw/load';
 import { GpuTimer } from '../lab/gpuTimer';
-import { history } from '../lab/store';
+import { history, useLab } from '../lab/store';
 import { Code, type SourceFile } from './Code';
+import { DetailToggle } from './DetailToggle';
 import { FrameGraph, ms } from './Dock';
 
 const MODES: [Mode, string][] = [['point', '點'], ['line', '線'], ['fill', '面']];
@@ -105,8 +106,20 @@ function ImGuiBar({ app }: { app: Hw1 }) {
   );
 }
 
+/** 簡單模式的操作：畫面下方一排模型按鈕 */
+function QuickBar({ app }: { app: HwApp }) {
+  useApp(app);
+  const multi = app instanceof Hw3 && app.hw4;
+  return (
+    <div className="quick" role="group" aria-label={multi ? '加入或移除模型' : '選擇模型'}>
+      {app.quick().map((q) => <button key={q.label} aria-pressed={q.on} disabled={app.exited} onClick={q.act}>{q.label}</button>)}
+    </div>
+  );
+}
+
 function Window({ app, info, onRestart, canvas }: { app: HwApp; info: HwInfo; onRestart: () => void; canvas: HTMLCanvasElement }) {
   useApp(app);
+  const detail = useLab((s) => s.detail);
   const host = useRef<HTMLDivElement>(null);
   const files = useRef<HTMLInputElement>(null), folder = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -125,7 +138,9 @@ function Window({ app, info, onRestart, canvas }: { app: HwApp; info: HwInfo; on
       canvas.setPointerCapture(e.pointerId);
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       last = { x: e.clientX, y: e.clientY };
-      if (touches.size === 2) pinch = spread();
+      if (touches.size === 2) { pinch = spread(); return; }
+      const r = canvas.getBoundingClientRect();
+      app.grab(e.clientX - r.left, e.clientY - r.top, r.width, r.height, e.pointerType === 'touch');
     };
     const move = (e: PointerEvent) => {
       if (!touches.has(e.pointerId) || !last) return;
@@ -158,7 +173,8 @@ function Window({ app, info, onRestart, canvas }: { app: HwApp; info: HwInfo; on
       // Tab 只在畫面取得焦點時攔下，Shift+Tab 仍可離開；其他地方保留正常的鍵盤操作
       if (e.key === 'Tab' && (e.shiftKey || t !== canvas)) return;
       if (e.key.startsWith('Arrow') && t.closest('.scroll, [role=tablist], input')) return;
-      if (e.key === 'Escape' && t !== canvas && t !== document.body) return;
+      // 簡單模式不讓 Esc 直接結束程式
+      if (e.key === 'Escape' && (!useLab.getState().detail || (t !== canvas && t !== document.body))) return;
       if (app.key(e.key)) e.preventDefault();
     };
     window.addEventListener('keydown', key);
@@ -169,30 +185,41 @@ function Window({ app, info, onRestart, canvas }: { app: HwApp; info: HwInfo; on
   return (
     <section className="viewport hw-window" aria-label={`${info.no} 視窗`}>
       <div className="bar">
-        <strong className="win-title">{info.window}</strong>
+        <strong className="win-title">{detail ? info.window : `${info.no} ${info.title}`}</strong>
         <span className="grow" />
-        {hasMenu && <button className="btn" aria-haspopup="menu" onClick={() => setMenu({ x: 12, y: 12 })}>選單（右鍵）</button>}
-        {!(app instanceof Hw1) && (
+        {detail && hasMenu && <button className="btn" aria-haspopup="menu" onClick={() => setMenu({ x: 12, y: 12 })}>選單（右鍵）</button>}
+        {(detail ? !(app instanceof Hw1) : app instanceof Hw1) && (
           <div className="seg" role="group" aria-label="繪製模式">
             {MODES.map(([m, label]) => <button key={m} aria-pressed={app.r.mode === m} onClick={() => app.setMode(m)}>{label}</button>)}
           </div>
         )}
-        {app instanceof Hw3 && <button className="btn" onClick={() => app.arrange()} disabled={app.objects.length < 2}>排開</button>}
-        <button className="btn" onClick={() => files.current!.click()} disabled={app.exited}>載入檔案</button>
-        <button className="btn" onClick={() => folder.current!.click()} disabled={app.exited}>載入資料夾</button>
+        {app instanceof Hw3 && (app.hw4 || app.objects.length > 1) && (
+          <div className="seg" role="group" aria-label="拖曳模型時">
+            {[false, true].map((m) => <button key={String(m)} aria-pressed={app.moving === m} onClick={() => { app.moving = m; app.changed(); }}>{m ? '移動' : '旋轉'}</button>)}
+          </div>
+        )}
+        {app instanceof Hw3 && !app.hw4 && (
+          <label className="sky">背景 <select value={app.sky} onChange={(e) => void app.setSky(e.target.value)}>{SKY_NAMES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+        )}
+        {detail && app instanceof Hw3 && <button className="btn" onClick={() => app.arrange()} disabled={app.objects.length < 2}>排開</button>}
+        {!detail && <button className="btn" onClick={() => app.reset()} disabled={app.exited}>重設</button>}
+        {detail && <button className="btn" onClick={() => files.current!.click()} disabled={app.exited}>載入檔案</button>}
+        {(detail || (app instanceof Hw3 && app.hw4)) && <button className="btn" onClick={() => folder.current!.click()} disabled={app.exited}>載入資料夾</button>}
+        <DetailToggle />
         <input ref={files} type="file" hidden multiple accept=".obj,.mtl,.png,.jpg,.jpeg,.webp,.bmp" onChange={(e) => local(e.target.files, e.target)} />
         <input ref={folder} type="file" hidden multiple {...{ webkitdirectory: '' }} onChange={(e) => local(e.target.files, e.target)} />
       </div>
       <div ref={host} className={`canvas${drop ? ' drop' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setDrop(true); }} onDragLeave={() => setDrop(false)}
         onDrop={(e) => { e.preventDefault(); setDrop(false); void droppedFiles(e.dataTransfer).then((f) => app.open(f)); }}>
-        {app instanceof Hw1 && !app.exited && <ImGuiBar app={app} />}
-        {app instanceof Hw3 && app.hw4 && !app.loading && !app.exited && !app.local && <p className="status">按「載入資料夾」選電腦裡的 TestModels_HW3，可重現原本的 11 個模型</p>}
+        {detail && app instanceof Hw1 && !app.exited && <ImGuiBar app={app} />}
+        {!app.loading && !app.exited && <p className="hint">{matchMedia('(pointer: coarse)').matches ? info.hint.replace('滾輪', '雙指') : info.hint}</p>}
         {app.loading && <p className="status" role="status">讀取 {app.loading}</p>}
         {app.error && <div className="toast error" role="alert"><span>{app.error}</span><button className="btn" onClick={() => { app.error = ''; app.changed(); }}>關閉</button></div>}
         {menu && hasMenu && <GlutMenu items={items} at={menu} onPick={(v) => void app.pick(v)} onClose={() => { setMenu(null); canvas.focus(); }} />}
         {app.exited && <div className="exited"><p>程式已結束</p><button className="btn primary" onClick={onRestart} autoFocus>重新執行</button></div>}
       </div>
+      <QuickBar app={app} />
     </section>
   );
 }
@@ -289,6 +316,7 @@ function Running({ info, onRestart }: { info: HwInfo; onRestart: () => void }) {
   const [run, setRun] = useState<{ app: HwApp; canvas: HTMLCanvasElement; renderer: string; gpu: boolean } | null>(null);
   const [fatal, setFatal] = useState('');
   const [stats, setStats] = useState<Stats | null>(null);
+  const detail = useLab((s) => s.detail);
   useEffect(() => {
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
@@ -323,9 +351,9 @@ function Running({ info, onRestart }: { info: HwInfo; onRestart: () => void }) {
       <main id="main" className="work" tabIndex={-1}>
         {fatal ? <section className="viewport"><div className="exited"><p>{fatal}</p><button className="btn primary" onClick={onRestart}>重新執行</button></div></section>
           : run ? <Window app={run.app} info={info} onRestart={onRestart} canvas={run.canvas} /> : <section className="viewport" />}
-        {run ? <Dock app={run.app} info={info} stats={stats} renderer={run.renderer} gpu={run.gpu} /> : <div className="dock" />}
+        {!detail ? null : run ? <Dock app={run.app} info={info} stats={stats} renderer={run.renderer} gpu={run.gpu} /> : <div className="dock" />}
       </main>
-      <aside className="inspector" aria-label="操作與說明">
+      {detail && <aside className="inspector" aria-label="操作與說明">
         <header>
           <h1>{info.no}　{info.title}</h1>
           <p className="origin">{info.tech}</p>
@@ -344,7 +372,7 @@ function Running({ info, onRestart }: { info: HwInfo; onRestart: () => void }) {
         <section aria-labelledby="h-more"><h2 id="h-more">用到的演算法</h2>
           <p className="links more">{info.links.map(([id, label]) => <a key={id} href={`#/${id}`}>{label}</a>)}</p>
         </section>
-      </aside>
+      </aside>}
     </>
   );
 }
