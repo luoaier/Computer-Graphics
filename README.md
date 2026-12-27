@@ -32,4 +32,4 @@
 
 ## 使用的函式庫
 
-FreeGLUT、GLEW、GLM、Dear ImGui（HW1）、OpenCV（HW3、HW4）。各函式庫與測試模型的權利屬於原作者。
+FreeGLUT、GLEW、GLM、Dear ImGui（HW1）、OpenCV（HW3、HW4）。各函式庫與測試模型的權利屬於原作者，模型僅用於課堂作業展示。
